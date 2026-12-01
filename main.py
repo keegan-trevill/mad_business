@@ -2,10 +2,18 @@ from urllib import response
 from xml.sax.handler import all_features
 
 import requests
+import json
 from pprint import pprint
 import matplotlib.pyplot as plt
 import geopandas as gpd
 from shapely.geometry import Polygon
+import psycopg
+from getpass import getpass
+
+from database import *
+
+
+
 
 parcels_url = (
     "https://maps.cityofmadison.com/arcgis/rest/"
@@ -41,7 +49,7 @@ def show_parcels(url):
 #Calls the Madison arcGIS rest API that contains the zoning data. 
 def zoning_layer(url):
     all_parcels = []
-    for offset in range(0, 2449, 2000):
+    for offset in range(0, 10, 10):
         params = {
             "where": "1=1",
             "f": "geojson",
@@ -85,8 +93,25 @@ def create_map(madison_parcels, madison_zoning):
     
     plt.title("City of Madison Zoning Parcels")
     plt.show()
-       
 
-madison_parcels = show_parcels(parcels_url)
-madison_zoning = zoning_layer(zoning_url)
-create_map(madison_parcels, madison_zoning)
+def db_connect():
+    conn = connect_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM parcels;")
+    results = cursor.fetchall()
+    print(results)
+    print("Successfully connected to PostgreSQL!")
+    conn.close()
+
+
+if __name__ == "__main__":
+
+    madison_parcels = show_parcels(parcels_url)
+
+    print(f"Retrieved {len(madison_parcels)} parcels")
+
+    insert_parcels(madison_parcels)
+
+#madison_zoning = zoning_layer(zoning_url)
+
+#create_map(madison_parcels, madison_zoning)

@@ -10,61 +10,10 @@ from shapely.geometry import Polygon
 import psycopg
 from getpass import getpass
 
-from database import *
+from ingestion.load_parcels import *
+from ingestion.load_zoning import *
 
 
-
-
-parcels_url = (
-    "https://maps.cityofmadison.com/arcgis/rest/"
-    "services/Public/OPEN_DATA2/MapServer/0/query"
-)
-zoning_url = ("https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/9/query")
-
-#Shows Madison tax parcels in geopandas. Hardcoded to represent the number of tax parcels as of 11/24/2026. Calls each API in chunks of 200
-#as it is the max allowed under arcGIS rest API. Future use can call the returnCountOnly to replace
-#hardcode. 
-def show_parcels(url):
-
-    all_parcels = []
-    for offset in range(0, 82750, 2000):
-        params = {
-        "where": "1=1",
-        "outFields": "Parcel", 
-        "f": "geojson",
-        "returnGeometry": "true",
-        "resultRecordCount": 2000,
-        "resultOffset": offset,
-        "orderByFields": "OBJECTID ASC",
-        "outSR": 4326
-    }
-        response = requests.get(url, params=params, timeout=60)
-        response.raise_for_status()
-
-        data = response.json()
-        
-        all_parcels.extend(data["features"])
-
-    return all_parcels
-#Calls the Madison arcGIS rest API that contains the zoning data. 
-def zoning_layer(url):
-    all_parcels = []
-    for offset in range(0, 10, 10):
-        params = {
-            "where": "1=1",
-            "f": "geojson",
-            "outfields": "ZONING_CODE",
-            "returnGeometry": "true",
-            "resultOffset": offset,
-            "orderByFields": "OBJECTID ASC",
-            "outSR": 4326
-        }
-        response = requests.get(url, params=params, timeout=60)
-        response.raise_for_status()
-        data = response.json()
-        all_parcels.extend(data["features"])
-
-    return all_parcels
 
 #Creates two different geodataframes and plots them with mat plot lib. 
 def create_map(madison_parcels, madison_zoning):
@@ -103,15 +52,29 @@ def db_connect():
     print("Successfully connected to PostgreSQL!")
     conn.close()
 
+parcels_url = (
+    "https://maps.cityofmadison.com/arcgis/rest/"
+    "services/Public/OPEN_DATA2/MapServer/0/query"
+)
+
+zoning_url = ("https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/9/query")
+
+#madison_parcels = show_parcels(parcels_url)
+
+madison_zoning = zoning_layer(zoning_url)
+
+# if __name__ == "__main__":
+    
+#     print(f"Retrieved {len(madison_parcels)} parcels")
+
+#     insert_parcels(madison_parcels)
+
+# create_map(madison_parcels, madison_zoning)
 
 if __name__ == "__main__":
 
-    madison_parcels = show_parcels(parcels_url)
+    madison_zoning = zoning_layer(zoning_url)
 
-    print(f"Retrieved {len(madison_parcels)} parcels")
+    print(f"Retrieved {len(madison_zoning)} zoning polygons")
 
-    insert_parcels(madison_parcels)
-
-#madison_zoning = zoning_layer(zoning_url)
-
-#create_map(madison_parcels, madison_zoning)
+    insert_zoning(madison_zoning)
